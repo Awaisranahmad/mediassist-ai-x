@@ -60,11 +60,11 @@ mediassist-ai-x/
 
 ## Daily build plan
 
-- Day 1 (2026-12-05): Folder structure + this README.
-- Day 2: App skeleton: Streamlit app, language selector, Groq client,
-  config, requirements, secrets example.
-- Day 3: Lab Report Reader: PDF/image upload, text extraction, AI
-  explanation in the chosen language.
+- Day 1 (2026-12-05): Folder structure + this README. ✅ Done.
+- Day 2 (2026-12-06): App skeleton: Streamlit app, language selector,
+  Groq client, config, requirements, secrets example. ✅ Done.
+- Day 3 (2026-12-06): Lab Report Reader: PDF/image upload, text extraction, AI
+  explanation in the chosen language. ✅ Done.
 - Day 4: Medicine Photo Info: photo upload, medicine identification,
   uses, dose and warnings in the chosen language.
 - Day 5: Tests (no key or network needed) + polish.
@@ -73,7 +73,7 @@ mediassist-ai-x/
 Every day's work is recorded in the changelog below, and this README
 is updated on the same day the work is done.
 
-## How to run (from Day 2)
+## How to run (from Day 3)
 
 1. Clone the repo.
 2. Install the requirements: `pip install -r requirements.txt`
@@ -89,5 +89,46 @@ or pharmacist before acting on anything it says.
 
 ## Changelog
 
+- 2026-12-06 (Day 3): Lab Report Reader built. `src/report_reader.py`
+  (new): upload validation (empty file, over 10 MB, wrong file type —
+  only PDF/JPG/PNG, all with friendly messages), PDF text extraction
+  with `pypdf` (a scanned PDF with no text layer tells the user to
+  send a photo instead), prompts that ask for a simple explanation in
+  the chosen language, high/low values, no diagnosis and no dose;
+  PDFs are explained by the text model, photos by the vision model
+  (PNG as image/png, JPG as image/jpeg). `app.py`: the Report tab now
+  has a real file uploader + "Explain my report" button, warns when
+  no API key is set, and shows friendly errors — raw errors are never
+  shown on the page, and the AI answer is shown with plain markdown
+  (HTML escaped). `requirements.txt`: `pypdf` added.
+  `tests/test_report_reader.py`: 27 stdlib checks (validation incl.
+  the exact 10 MB boundary, PDF extraction incl. empty pages, prompts
+  incl. the no-diagnosis rule, PDF/photo routing with the right MIME
+  type, app smoke tests incl. no-key warning, repo hygiene — the only
+  `gsk_` string allowed is the placeholder in the secrets example).
+  Verified without a key or network: `py_compile` clean, 27/27 pass;
+  the same suite against the old Day 2 stub fails (22 errors +
+  1 failure), so the tests genuinely catch the missing feature. Not
+  verified live: the app has not been run with `streamlit run`
+  against the real Groq API (no key here), so the first real report
+  read is Day 6's job.
+- 2026-12-06 (Day 2): App skeleton live in code. `app.py` (Streamlit
+  app, language selector with all 10 languages, API-key status, both
+  feature tabs as placeholders), `src/config.py` (languages, live Groq
+  models, 10 MB upload limit), `src/groq_client.py` (key from secrets
+  or env var, never from code; text asks retry once with the fallback
+  model if the first model is retired; vision asks with a base64 photo),
+  `src/report_reader.py` and `src/medicine_info.py` (placeholders for
+  Day 3 / Day 4), `requirements.txt`, `.streamlit/secrets.toml.example`
+  and `.gitignore` (secrets.toml is ignored). Models: text
+  `openai/gpt-oss-120b` with `openai/gpt-oss-20b` fallback, vision
+  `qwen/qwen3.8-27b` — the only vision model Groq lists; no retired
+  Llama model is used anywhere. Verified without a key or network:
+  `py_compile` clean, and a stubbed check passed for config, key
+  lookup (none / env / secrets), text fallback on a retired model,
+  non-model errors raising without fallback, vision call, both feature
+  stubs, and `app.py` running. Not verified live: the app has not been
+  run with `streamlit run` against the real Groq API (no key here),
+  so the first real run is Day 6's job.
 - 2026-12-05 (Day 1): Project started. Folder structure created and
   this README written with the full plan. No code yet.
