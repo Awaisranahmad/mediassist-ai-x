@@ -65,15 +65,15 @@ mediassist-ai-x/
   Groq client, config, requirements, secrets example. ✅ Done.
 - Day 3 (2026-12-06): Lab Report Reader: PDF/image upload, text extraction, AI
   explanation in the chosen language. ✅ Done.
-- Day 4: Medicine Photo Info: photo upload, medicine identification,
-  uses, dose and warnings in the chosen language.
+- Day 4 (2026-12-07): Medicine Photo Info: photo upload, medicine
+  identification, uses, dose and warnings in the chosen language. ✅ Done.
 - Day 5: Tests (no key or network needed) + polish.
 - Day 6: Live run and verify, fix issues, final README update.
 
 Every day's work is recorded in the changelog below, and this README
 is updated on the same day the work is done.
 
-## How to run (from Day 3)
+## How to run (from Day 4)
 
 1. Clone the repo.
 2. Install the requirements: `pip install -r requirements.txt`
@@ -89,6 +89,38 @@ or pharmacist before acting on anything it says.
 
 ## Changelog
 
+- 2026-12-07 (Day 4): Medicine Photo Info built. `src/medicine_info.py`
+  (was a Day 2 stub that raised NotImplementedError): photo validation
+  (empty file, over 10 MB, wrong file type — only JPG/PNG, a PDF is
+  rejected here because a medicine photo is a photo, not a document —
+  all with friendly messages), a vision prompt that asks for the
+  medicine name + strength if readable, what it is usually used for,
+  the usual dose as general information only (the user must take only
+  the dose their own doctor or pharmacist told them), common warnings
+  and side effects, and how to store it — with no diagnosis and "say
+  so instead of guessing" when the name on the pack cannot be read;
+  photos are sent to the vision model (PNG as image/png, JPG as
+  image/jpeg). The Day 2 stub took a `mime_type` argument; the
+  function now takes the filename instead and derives the MIME type
+  from it, mirroring `explain_report()`. `app.py`: the Medicine tab
+  now has a real photo uploader + "Identify this medicine" button,
+  warns when no API key is set, and shows friendly errors — raw
+  errors are never shown on the page, and the AI answer is shown with
+  plain markdown (HTML escaped).
+  `tests/test_medicine_info.py`: 25 stdlib checks (photo validation
+  incl. the exact 10 MB boundary and the PDF rejection, prompt incl.
+  the no-diagnosis rule and the doctor's-dose line, vision routing
+  with the right MIME type, app smoke tests incl. no-key warning,
+  repo hygiene — the only `gsk_` string allowed is the placeholder
+  in the secrets example). The new test file reuses Day 3's Streamlit
+  stub instead of building a second one, because `app.py` binds `st`
+  once at import time. Verified without a key or network:
+  `py_compile` clean, 52/52 pass (27 Day 3 + 25 Day 4); the same
+  suite against the old Day 2 stub fails (21 errors + 1 failure), so
+  the tests genuinely catch the missing feature. Not verified live:
+  the app has not been run with `streamlit run` against the real
+  Groq API (no key here), so the first real medicine identification
+  is Day 6's job.
 - 2026-12-06 (Day 3): Lab Report Reader built. `src/report_reader.py`
   (new): upload validation (empty file, over 10 MB, wrong file type —
   only PDF/JPG/PNG, all with friendly messages), PDF text extraction
