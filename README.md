@@ -67,19 +67,32 @@ mediassist-ai-x/
   explanation in the chosen language. ✅ Done.
 - Day 4 (2026-12-07): Medicine Photo Info: photo upload, medicine
   identification, uses, dose and warnings in the chosen language. ✅ Done.
-- Day 5: Tests (no key or network needed) + polish.
+- Day 5 (2026-12-08): Tests (no key or network needed) + polish. ✅ Done.
 - Day 6: Live run and verify, fix issues, final README update.
 
 Every day's work is recorded in the changelog below, and this README
 is updated on the same day the work is done.
 
-## How to run (from Day 4)
+## How to run (from Day 5)
 
 1. Clone the repo.
 2. Install the requirements: `pip install -r requirements.txt`
 3. Add your Groq API key to `.streamlit/secrets.toml` (copy the
    example file first).
 4. Run: `streamlit run app.py`
+
+## Tests
+
+74 checks, stdlib `unittest` only — no API key, no network, no
+Streamlit/Groq install needed (those are stubbed in the tests):
+
+```
+python3 -m unittest discover -s tests -v
+```
+
+- `tests/test_report_reader.py` — Lab Report Reader (27 checks).
+- `tests/test_medicine_info.py` — Medicine Photo Info (25 checks).
+- `tests/test_groq_client.py` — config + Groq client (22 checks).
 
 ## Disclaimer
 
@@ -89,6 +102,30 @@ or pharmacist before acting on anything it says.
 
 ## Changelog
 
+- 2026-12-08 (Day 5): Tests + polish. Two modules had no dedicated
+  tests at all, so `tests/test_groq_client.py` is new — 22 stdlib
+  checks (config: 10 languages with Urdu default, live text/vision
+  models with a different fallback, no retired Llama model id in the
+  model constants, upload limit, system prompt forbids diagnosis and
+  points to a doctor; key lookup: secrets win over env var, empty
+  secrets key falls back to env, none when no key anywhere, a missing
+  secrets file does not crash; client: None without a key, built with
+  the key otherwise; text model: primary success, one retry with the
+  fallback on `model_not_found` / `model_decommissioned`, no retry on
+  a rate limit, fallback failure raises; vision: base64 data URL with
+  the right MIME type, JPEG default, PNG kept). `app.py`: the two tabs
+  shared ~30 duplicated lines (no-key warning, try/except, markdown)
+  — they now share one `_run_feature()` helper and one
+  `NO_KEY_MESSAGE`, so the warning, the friendly errors and the answer
+  rendering live in one place; behaviour is unchanged. Verified
+  without a key or network: `py_compile` clean, 74/74 pass (52 Day 3
+  + Day 4 + 22 Day 5); the same suite against a copy with the fallback
+  retry removed and the text model pointed at retired
+  `llama-3.3-70b-versatile` fails 2 + errors 2 — the fallback and
+  retired-model tests — so the new tests genuinely guard those paths.
+  Not verified live: the app has not been run with `streamlit run`
+  against the real Groq API (no key here), so the first real run is
+  still Day 6's job.
 - 2026-12-07 (Day 4): Medicine Photo Info built. `src/medicine_info.py`
   (was a Day 2 stub that raised NotImplementedError): photo validation
   (empty file, over 10 MB, wrong file type — only JPG/PNG, a PDF is
