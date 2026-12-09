@@ -4,6 +4,9 @@ Day 2 (2026-12-06): skeleton. The API key comes from Streamlit secrets
 or the GROQ_API_KEY environment variable, never from code. If a model
 is retired, ask_text() retries once with the fallback model instead of
 crashing, so one retirement cannot break the whole app again.
+Day 6 (2026-12-09): check_connection() — a cheap models-list call so
+the app can tell the user whether their key works, before they upload
+anything.
 """
 
 import base64
@@ -44,6 +47,52 @@ def _is_model_error(error):
     """True when the API says the model is gone (retired / not found)."""
     text = str(error).lower()
     return "model_not_found" in text or "model_decommissioned" in text
+
+
+def _is_auth_error(error):
+    """True when the API says the key is wrong (401 / invalid key)."""
+    text = str(error).lower()
+    return (
+        "401" in text
+        or "invalid_api_key" in text
+        or "invalid api key" in text
+        or "authentication" in text
+    )
+
+
+def _is_rate_limit(error):
+    """True when the API says the rate limit was hit (429)."""
+    text = str(error).lower()
+    return "429" in text or "rate_limit" in text
+
+
+def check_connection(client):
+    """Check the Groq connection with a cheap models-list call.
+
+    Returns None when Groq answers, or a friendly message saying what
+    went wrong. A None client means no key is set. The returned message
+    is shown as-is, so it never contains raw error text.
+    """
+    if client is None:
+        return (
+            "No Groq API key is set. Add it to .streamlit/secrets.toml "
+            "or set the GROQ_API_KEY environment variable."
+        )
+    try:
+        client.models.list()
+        return None
+    except Exception as error:
+        if _is_auth_error(error):
+            return (
+                "The Groq API key looks wrong or expired. Check it at "
+                "console.groq.com and update .streamlit/secrets.toml."
+            )
+        if _is_rate_limit(error):
+            return "Groq's rate limit was hit. Wait a minute and try again."
+        return (
+            "Could not reach Groq. Check your internet connection "
+            "and try again."
+        )
 
 
 def ask_text(client, messages):
