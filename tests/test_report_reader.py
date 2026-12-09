@@ -1,7 +1,9 @@
 """Tests for the Lab Report Reader (Day 3) — stdlib only.
 
 No key, no network, no installed Streamlit/Groq/pypdf: those three
-are stubbed in this file. Run from the repo root:
+are stubbed in this file. Day 6 adds a sidebar button + error to the
+stub (the app's new "Check my key" button) and two smoke tests for it.
+Run from the repo root:
 
     python3 -m unittest discover -s tests -v
 """
@@ -42,6 +44,15 @@ class _Sidebar:
     def warning(self, *args):
         calls.append(("sidebar.warning", args))
 
+    def error(self, *args):
+        calls.append(("sidebar.error", args))
+
+    def button(self, label):
+        # The sidebar key-check button has its own flag, separate from
+        # the tab buttons, so existing tests are not affected by it.
+        calls.append(("sidebar.button", (label,)))
+        return fake_streamlit.sidebar_button_pressed
+
 
 class _FakeStreamlit(types.ModuleType):
     """Records calls; upload and button state are set by each test."""
@@ -52,6 +63,7 @@ class _FakeStreamlit(types.ModuleType):
         self.secrets = {}
         self.uploaded = None
         self.button_pressed = False
+        self.sidebar_button_pressed = False
 
     def _record(self, name):
         def fn(*args, **kwargs):
@@ -290,6 +302,7 @@ class AppSmokeTests(unittest.TestCase):
         calls.clear()
         fake_streamlit.uploaded = None
         fake_streamlit.button_pressed = False
+        fake_streamlit.sidebar_button_pressed = False
 
     def test_main_runs_with_no_upload(self):
         with mock.patch.object(
@@ -345,6 +358,36 @@ class AppSmokeTests(unittest.TestCase):
         errors = _call_names("error")
         self.assertTrue(errors)
         self.assertIn("not supported", errors[0][0])
+
+    def test_key_check_button_shows_success(self):
+        fake_streamlit.sidebar_button_pressed = True
+        with (
+            mock.patch.object(groq_client, "get_api_key", return_value="k"),
+            mock.patch.object(groq_client, "get_client", return_value=object()),
+            mock.patch.object(
+                groq_client, "check_connection", return_value=None
+            ),
+        ):
+            app.main()
+        self.assertIn(
+            ("Key works — Groq answered.",), _call_names("sidebar.success")
+        )
+
+    def test_key_check_button_shows_error(self):
+        fake_streamlit.sidebar_button_pressed = True
+        with (
+            mock.patch.object(groq_client, "get_api_key", return_value="k"),
+            mock.patch.object(groq_client, "get_client", return_value=object()),
+            mock.patch.object(
+                groq_client,
+                "check_connection",
+                return_value="The Groq API key looks wrong or expired.",
+            ),
+        ):
+            app.main()
+        errors = _call_names("sidebar.error")
+        self.assertTrue(errors)
+        self.assertIn("wrong or expired", errors[0][0])
 
 
 class RepoHygieneTests(unittest.TestCase):

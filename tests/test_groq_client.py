@@ -2,7 +2,8 @@
 
 No key, no network, no installed Streamlit/Groq: the Streamlit stub
 lives in test_report_reader.py (Day 3) and is reused here, and `groq`
-is stubbed in this file. Run from the repo root:
+is stubbed in this file. Day 6 adds CheckConnectionTests for the new
+check_connection() helper. Run from the repo root:
 
     python3 -m unittest discover -s tests -v
 """
@@ -75,6 +76,29 @@ class _FakeChatClient:
         if kind == "error":
             raise Exception(value)
         return _FakeResponse(value)
+
+
+class _FakeModelsClient:
+    """Stands in for a Groq client; models.list() plays one outcome.
+
+    outcome: ("ok", ignored) or ("error", message).
+    `models.list()` is how the real client lists models.
+    """
+
+    def __init__(self, outcome):
+        self.outcome = outcome
+        self.list_calls = 0
+
+    @property
+    def models(self):
+        return self
+
+    def list(self):
+        self.list_calls += 1
+        kind, value = self.outcome
+        if kind == "error":
+            raise Exception(value)
+        return ["openai/gpt-oss-120b"]
 
 
 class _RaisingSecrets:
@@ -195,6 +219,44 @@ class GetClientTests(unittest.TestCase):
             client = groq_client.get_client()
         self.assertIsInstance(client, FakeGroq)
         self.assertEqual(client.api_key, "test-key")
+
+
+class CheckConnectionTests(unittest.TestCase):
+    def test_ok_when_groq_answers(self):
+        client = _FakeModelsClient(("ok", None))
+        self.assertIsNone(groq_client.check_connection(client))
+        self.assertEqual(client.list_calls, 1)
+
+    def test_none_client_is_a_no_key_message(self):
+        result = groq_client.check_connection(None)
+        self.assertIn("No Groq API key", result)
+
+    def test_401_means_wrong_or_expired_key(self):
+        client = _FakeModelsClient(
+            ("error",
+             "Error code: 401 - {'error': {'message': 'Invalid API Key'}}")
+        )
+        result = groq_client.check_connection(client)
+        self.assertIn("wrong or expired", result)
+        self.assertIn("console.groq.com", result)
+
+    def test_rate_limit_says_wait(self):
+        client = _FakeModelsClient(
+            ("error", "Error code: 429 - rate_limit_exceeded")
+        )
+        result = groq_client.check_connection(client)
+        self.assertIn("rate limit", result)
+
+    def test_other_errors_mean_unreachable(self):
+        client = _FakeModelsClient(("error", "Connection error."))
+        result = groq_client.check_connection(client)
+        self.assertIn("Could not reach Groq", result)
+
+    def test_no_raw_error_text_leaks(self):
+        # The returned message must be one of ours, never the raw error.
+        client = _FakeModelsClient(("error", "weird-internal-detail-123"))
+        result = groq_client.check_connection(client)
+        self.assertNotIn("weird-internal-detail-123", result)
 
 
 class AskTextTests(unittest.TestCase):
