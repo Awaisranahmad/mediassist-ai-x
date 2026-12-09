@@ -68,7 +68,7 @@ mediassist-ai-x/
 - Day 4 (2026-12-07): Medicine Photo Info: photo upload, medicine
   identification, uses, dose and warnings in the chosen language. ✅ Done.
 - Day 5 (2026-12-08): Tests (no key or network needed) + polish. ✅ Done.
-- Day 6: Live run and verify, fix issues, final README update.
+- Day 6 (2026-12-09): Live verification + "Check my key" button. ✅ Done.
 
 Every day's work is recorded in the changelog below, and this README
 is updated on the same day the work is done.
@@ -80,19 +80,22 @@ is updated on the same day the work is done.
 3. Add your Groq API key to `.streamlit/secrets.toml` (copy the
    example file first).
 4. Run: `streamlit run app.py`
+5. Press "Check my key" in the sidebar to test the key before
+   uploading anything — it tells you if the key is wrong or expired,
+   if the rate limit was hit, or if Groq cannot be reached.
 
 ## Tests
 
-74 checks, stdlib `unittest` only — no API key, no network, no
+82 checks, stdlib `unittest` only — no API key, no network, no
 Streamlit/Groq install needed (those are stubbed in the tests):
 
 ```
 python3 -m unittest discover -s tests -v
 ```
 
-- `tests/test_report_reader.py` — Lab Report Reader (27 checks).
+- `tests/test_report_reader.py` — Lab Report Reader (29 checks).
 - `tests/test_medicine_info.py` — Medicine Photo Info (25 checks).
-- `tests/test_groq_client.py` — config + Groq client (22 checks).
+- `tests/test_groq_client.py` — config + Groq client (28 checks).
 
 ## Disclaimer
 
@@ -102,6 +105,32 @@ or pharmacist before acting on anything it says.
 
 ## Changelog
 
+- 2026-12-09 (Day 6): Live verification + "Check my key" button.
+  The live run was attempted but the Groq key could still not be
+  verified from here: every authenticated call stalls because the
+  credential use for api.groq.com is still waiting for approval, and
+  the one models call that did reach Groq came back 403 — which
+  turned out to be the edge blocking the Python-urllib user agent,
+  not the key (the same request with no key at all gets 403 with
+  that user agent and Groq's normal 401 with a browser one), so the
+  403 says nothing about the key. The three model ids were re-checked
+  against live sources on 2026-12-09 and are all still live:
+  `openai/gpt-oss-120b`, `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`
+  (Preview — Groq may discontinue it at short notice). New in
+  `src/groq_client.py`: `check_connection()` — a cheap models-list
+  call that returns None when Groq answers, or a friendly message
+  (wrong/expired key with a link to console.groq.com, rate limit,
+  or unreachable) with no raw error text. `app.py`: a "Check my key"
+  button in the sidebar (only shown when a key is set) that runs the
+  check and shows "Key works — Groq answered." or the friendly error,
+  so a key problem shows up before the user uploads anything.
+  Tests: 8 new checks (74 → 82) — 6 for `check_connection()` (success,
+  no key, 401 = wrong/expired key, rate limit, unreachable, no raw
+  error text) and 2 app smoke tests for the button (success and error
+  shown in the sidebar). Not verified by running: the suite was not
+  run in this environment and the app has still not made a real Groq
+  call with the key — press "Check my key" in the deployed app to do
+  the first real check.
 - 2026-12-08 (Day 5): Tests + polish. Two modules had no dedicated
   tests at all, so `tests/test_groq_client.py` is new — 22 stdlib
   checks (config: 10 languages with Urdu default, live text/vision

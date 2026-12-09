@@ -1,10 +1,13 @@
 """MediAssist AI — Streamlit app skeleton (Day 2) + Report Reader (Day 3)
-+ Medicine Photo Info (Day 4) + tests & polish (Day 5).
++ Medicine Photo Info (Day 4) + tests & polish (Day 5)
++ key check button (Day 6).
 
 Day 2 (2026-12-06): language selector, API-key status and the two
 feature sections as placeholders. Day 3 adds the Lab Report Reader;
 Day 4 adds Medicine Photo Info; Day 5 removes the duplicated
-tab code (both tabs now share one helper). Nothing is diagnosed here
+tab code (both tabs now share one helper). Day 6 adds a "Check my key"
+button in the sidebar, so a key problem shows up before the user
+uploads anything. Nothing is diagnosed here
 and no data is stored: uploads are processed and then discarded.
 """
 
@@ -58,6 +61,12 @@ def main():
 
     if groq_client.get_api_key():
         st.sidebar.success("Groq API key is set.")
+        if st.sidebar.button("Check my key"):
+            problem = groq_client.check_connection(groq_client.get_client())
+            if problem is None:
+                st.sidebar.success("Key works — Groq answered.")
+            else:
+                st.sidebar.error(problem)
     else:
         st.sidebar.warning(NO_KEY_MESSAGE)
 
