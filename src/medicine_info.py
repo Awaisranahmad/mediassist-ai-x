@@ -10,7 +10,7 @@ of guessing when it cannot read the name on the pack.
 
 import os
 
-from src import config, groq_client
+from src import config, file_types, groq_client
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -36,6 +36,11 @@ def validate_photo(file_bytes, filename):
         return (
             "That file type is not supported — please upload a photo "
             "of the medicine (JPG or PNG)."
+        )
+    if not file_types.matches_extension(file_bytes, ext):
+        return (
+            "That file does not look like a real photo — "
+            "please upload the original photo of the medicine."
         )
     return None
 

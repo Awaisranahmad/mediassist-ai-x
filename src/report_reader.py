@@ -10,7 +10,7 @@ then discarded, and the filename is never used as a file path.
 
 import os
 
-from src import config, groq_client
+from src import config, file_types, groq_client
 
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 
@@ -34,6 +34,11 @@ def validate_upload(file_bytes, filename):
         return (
             "That file type is not supported — please upload a PDF "
             "or a photo (JPG or PNG)."
+        )
+    if not file_types.matches_extension(file_bytes, ext):
+        return (
+            "That file does not look like a real PDF or photo — "
+            "please upload the original report file."
         )
     return None
 
