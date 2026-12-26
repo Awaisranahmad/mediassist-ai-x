@@ -53,7 +53,8 @@ mediassist-ai-x/
 │   ├── config.py
 │   ├── groq_client.py
 │   ├── report_reader.py
-│   └── medicine_info.py
+│   ├── medicine_info.py
+│   └── file_types.py
 ├── tests/
 └── docs/
 ```
@@ -86,15 +87,15 @@ is updated on the same day the work is done.
 
 ## Tests
 
-82 checks, stdlib `unittest` only — no API key, no network, no
+87 checks, stdlib `unittest` only — no API key, no network, no
 Streamlit/Groq install needed (those are stubbed in the tests):
 
 ```
 python3 -m unittest discover -s tests -v
 ```
 
-- `tests/test_report_reader.py` — Lab Report Reader (29 checks).
-- `tests/test_medicine_info.py` — Medicine Photo Info (25 checks).
+- `tests/test_report_reader.py` — Lab Report Reader (32 checks).
+- `tests/test_medicine_info.py` — Medicine Photo Info (27 checks).
 - `tests/test_groq_client.py` — config + Groq client (28 checks).
 
 ## Disclaimer
@@ -104,6 +105,19 @@ it does not diagnose or prescribe. Always talk to a qualified doctor
 or pharmacist before acting on anything it says.
 
 ## Changelog
+
+- 2026-12-26: Uploads are now checked by content, not just by name.
+  A filename extension can lie — any file can be renamed to
+  `report.pdf` or `medicine.jpg` and it passed validation, only to
+  fail confusingly later (or be sent to the vision model as a
+  "photo"). New `src/file_types.py` checks the file's first bytes
+  against the fixed signature of the type its name claims (PDF,
+  JPEG, PNG); both the Lab Report Reader and Medicine Photo Info
+  reject a mismatch up front with a friendly "does not look like a
+  real PDF/photo" message. Tests: 5 new checks (82 → 87) — renamed
+  text file, PDF bytes named as a photo, photo bytes named as a PDF,
+  and the same for medicine photos; existing valid-upload tests now
+  use real file signatures.
 
 - 2026-12-09 (Day 6): Live verification + "Check my key" button.
   The live run was attempted but the Groq key could still not be
