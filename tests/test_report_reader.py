@@ -138,7 +138,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SAMPLE_PDF = b"%PDF-fake-bytes"
 SAMPLE_JPG = b"\xff\xd8\xff-fake-jpeg"
-SAMPLE_PNG = b"\x89PNG-fake-png"
+SAMPLE_PNG = b"\x89PNG\r\n\x1a\nfake-png"
 
 
 class _FakeUpload:
@@ -164,7 +164,9 @@ class ValidateUploadTests(unittest.TestCase):
         self.assertIn(str(config.MAX_UPLOAD_MB), error)
 
     def test_exactly_max_size_allowed(self):
-        exact = b"x" * (config.MAX_UPLOAD_MB * 1024 * 1024)
+        exact = SAMPLE_PDF + b"x" * (
+            config.MAX_UPLOAD_MB * 1024 * 1024 - len(SAMPLE_PDF)
+        )
         self.assertIsNone(report_reader.validate_upload(exact, "report.pdf"))
 
     def test_wrong_extension_rejected(self):
@@ -178,13 +180,29 @@ class ValidateUploadTests(unittest.TestCase):
         self.assertIsNotNone(report_reader.validate_upload(b"data", None))
 
     def test_pdf_jpg_png_allowed(self):
-        for name in ("a.pdf", "b.jpg", "c.jpeg", "d.png"):
-            self.assertIsNone(
-                report_reader.validate_upload(b"data", name), name
-            )
+        for name, data in (
+            ("a.pdf", SAMPLE_PDF),
+            ("b.jpg", SAMPLE_JPG),
+            ("c.jpeg", SAMPLE_JPG),
+            ("d.png", SAMPLE_PNG),
+        ):
+            self.assertIsNone(report_reader.validate_upload(data, name), name)
 
     def test_uppercase_extension_allowed(self):
-        self.assertIsNone(report_reader.validate_upload(b"data", "R.PDF"))
+        self.assertIsNone(report_reader.validate_upload(SAMPLE_PDF, "R.PDF"))
+
+    def test_renamed_file_rejected_by_content(self):
+        # A text file renamed to .pdf must not pass on its name alone.
+        error = report_reader.validate_upload(b"just some text", "report.pdf")
+        self.assertIn("does not look like", error)
+
+    def test_pdf_bytes_named_as_photo_rejected(self):
+        error = report_reader.validate_upload(SAMPLE_PDF, "report.jpg")
+        self.assertIn("does not look like", error)
+
+    def test_photo_bytes_named_as_pdf_rejected(self):
+        error = report_reader.validate_upload(SAMPLE_PNG, "report.pdf")
+        self.assertIn("does not look like", error)
 
 
 class ExtractPdfTextTests(unittest.TestCase):

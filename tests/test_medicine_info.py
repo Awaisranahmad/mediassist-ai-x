@@ -28,7 +28,7 @@ from src import config, groq_client, medicine_info, report_reader  # noqa: E402
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SAMPLE_JPG = b"\xff\xd8\xff-fake-jpeg"
-SAMPLE_PNG = b"\x89PNG-fake-png"
+SAMPLE_PNG = b"\x89PNG\r\n\x1a\nfake-png"
 
 
 def _call_names(name):
@@ -45,7 +45,9 @@ class ValidatePhotoTests(unittest.TestCase):
         self.assertIn(str(config.MAX_UPLOAD_MB), error)
 
     def test_exactly_max_size_allowed(self):
-        exact = b"x" * (config.MAX_UPLOAD_MB * 1024 * 1024)
+        exact = SAMPLE_JPG + b"x" * (
+            config.MAX_UPLOAD_MB * 1024 * 1024 - len(SAMPLE_JPG)
+        )
         self.assertIsNone(medicine_info.validate_photo(exact, "med.jpg"))
 
     def test_pdf_rejected_a_medicine_photo_is_a_photo(self):
@@ -65,11 +67,24 @@ class ValidatePhotoTests(unittest.TestCase):
         self.assertIsNotNone(medicine_info.validate_photo(b"data", None))
 
     def test_jpg_jpeg_png_allowed(self):
-        for name in ("a.jpg", "b.jpeg", "c.png"):
-            self.assertIsNone(medicine_info.validate_photo(b"data", name), name)
+        for name, data in (
+            ("a.jpg", SAMPLE_JPG),
+            ("b.jpeg", SAMPLE_JPG),
+            ("c.png", SAMPLE_PNG),
+        ):
+            self.assertIsNone(medicine_info.validate_photo(data, name), name)
 
     def test_uppercase_extension_allowed(self):
-        self.assertIsNone(medicine_info.validate_photo(b"data", "MED.JPG"))
+        self.assertIsNone(medicine_info.validate_photo(SAMPLE_JPG, "MED.JPG"))
+
+    def test_renamed_file_rejected_by_content(self):
+        # A text file renamed to .jpg must not pass on its name alone.
+        error = medicine_info.validate_photo(b"just some text", "med.jpg")
+        self.assertIn("does not look like", error)
+
+    def test_png_bytes_named_as_jpg_rejected(self):
+        error = medicine_info.validate_photo(SAMPLE_PNG, "med.jpg")
+        self.assertIn("does not look like", error)
 
 
 class PromptTests(unittest.TestCase):
